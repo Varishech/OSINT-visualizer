@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT Graph — Swill Intelligence (полное управление)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+    <style>
+        /* ===== БАЗА ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0b0b0b;
+            color: #e0e0e0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+
+        /* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: #141414;
+            border-bottom: 1px solid #2a2a2a;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 10px;
+            z-index: 10;
+        }
+        .top-bar .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 16px;
+            color: #c0c0c0;
+        }
+        .top-bar .logo i {
+            color: #7c5cfc;
+            font-size: 22px;
+        }
+        .top-bar .logo span {
+            background: linear-gradient(135deg, #7c5cfc, #b47aff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .top-bar .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .top-bar .actions button {
+            background: transparent;
+            border: none;
+            color: #888;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 6px 14px;
+            border-radius: 8px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .top-bar .actions button:hover {
+            background: #2a2a2a;
+            color: #fff;
+        }
+        .top-bar .actions .btn-primary {
+            background: #7c5cfc;
+            color: #fff;
+        }
+        .top-bar .actions .btn-primary:hover {
+            background: #6b4be0;
+        }
+        .top-bar .actions .btn-danger {
+            color: #ff6b6b;
+        }
+        .top-bar .actions .btn-danger:hover {
+            background: #2a1a1a;
+        }
+        .top-bar .actions .zoom-info {
+            color: #555;
+            font-size: 13px;
+            padding: 4px 12px;
+            background: #1a1a1a;
+            border-radius: 6px;
+            border: 1px solid #2a2a2a;
+        }
+
+        /* ===== ОСНОВНАЯ ОБЛАСТЬ ===== */
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* ===== БОКОВАЯ ПАНЕЛЬ ===== */
+        .side-panel {
+            width: 380px;
+            background: #121212;
+            border-right: 1px solid #222;
+            padding: 16px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            z-index: 5;
+        }
+        .side-panel .section {
+            margin-bottom: 20px;
+        }
+        .side-panel .section-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .side-panel .section-title .add-btn {
+            background: transparent;
+            border: none;
+            color: #7c5cfc;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .side-panel .section-title .add-btn:hover {
+            background: #1a1a2a;
+        }
+
+        /* ===== КАРТОЧКА ЦЕЛИ ===== */
+        .target-card {
+            background: #1a1a1a;
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid #2a2a2a;
+            margin-bottom: 16px;
+        }
+        .target-card .avatar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+        .target-card .avatar .initials {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #7c5cfc, #4a2f9e);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            color: #fff;
+            flex-shrink: 0;
+        }
+        .target-card .avatar .name-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #333;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            width: 100%;
+            padding: 2px 4px;
+        }
+        .target-card .avatar .name-input:focus {
+            outline: none;
+            border-bottom-color: #7c5cfc;
+        }
+        .target-card .fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .target-card .fields .field {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .target-card .fields .field label {
+            font-size: 10px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .target-card .fields .field input {
+            background: #0d0d0d;
+            border: 1px solid #2a2a2a;
+            border-radius: 6px;
+            color: #e0e0e0;
+            padding: 6px 10px;
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+        }
+        .target-card .fields .field input:focus {
+            outline: none;
+            border-color: #7c5cfc;
+        }
+        .target-card .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+        }
+        .target-card .tags .tag {
+            background: #252525;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            color: #aaa;
+            border: 1px solid #333;
+        }
+        .target-card .tags .tag.primary {
+            border-color: #7c5cfc;
+            color: #b47aff;
+        }
+
+        /* ===== ЭЛЕМЕНТЫ СПИСКА ===== */
+        .item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: #161616;
+            border-radius: 10px;
+            margin-bottom: 4px;
+            border: 1px solid transparent;
+            transition: all 0.15s;
+            cursor: pointer;
+        }
+        .item:hover {
+            border-color: #333;
+            background: #1c1c1c;
+        }
+        .item .item-icon {
+            width: 20px;
+            color: #7c5cfc;
+            font-size: 14px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .item .item-label {
+            font-size: 13px;
+            flex: 1;
+            min-width: 0;
+            word-break: break-all;
+        }
+        .item .item-label input {
+            background: transparent;
+            border: none;
+            color: #e0e0e0;
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            width: 100%;
+            padding: 0;
+        }
+        .item .item-label input:focus {
+            outline: none;
+            border-bottom: 1px solid #7c5cfc;
+        }
+        .item .item-badge {
+            font-size: 11px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            background: #252525;
+            color: #aaa;
+            flex-shrink: 0;
+        }
+        .item .item-badge.found {
+            background: #1a3a1a;
+            color: #69db7c;
+            border: 1px solid #69db7c33;
+        }
+        .item .item-badge.notfound {
+            background: #3a1a1a;
+            color: #ff6b6b;
+            border: 1px solid #ff6b6b33;
+        }
+        .item .item-badge.checking {
+            background: #1a2a3a;
+            color: #7c5cfc;
+            border: 1px solid #7c5cfc33;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.4;
+            }
+        }
+        .item .item-delete {
+            background: transparent;
+            border: none;
+            color: #555;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 0 4px;
+        }
+        .item .item-delete:hover {
+            color: #ff6b6b;
+        }
+        .item .color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 1px solid #333;
+        }
+
+        /* ===== ДОБАВЛЕНИЕ УЗЛА ===== */
+        .add-node-form {
+            background: #1a1a1a;
+            border-radius: 12px;
+            padding: 12px;
+            border: 1px solid #2a2a2a;
+            margin-bottom: 12px;
+            display: none;
+        }
+        .add-node-form.active {
+            display: block;
+        }
+        .add-node-form .row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .add-node-form input {
+            background: #0d0d0d;
+            border: 1px solid #2a2a2a;
+            border-radius: 6px;
+            color: #e0e0e0;
+            padding: 6px 10px;
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            flex: 1;
+            min-width: 100px;
+        }
+        .add-node-form input:focus {
+            outline: none;
+            border-color: #7c5cfc;
+        }
+        .add-node-form .color-picker {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .add-node-form .color-picker .color-opt {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.15s;
+        }
+        .add-node-form .color-picker .color-opt:hover {
+            transform: scale(1.1);
+        }
+        .add-node-form .color-picker .color-opt.selected {
+            border-color: #fff;
+        }
+        .add-node-form .btn-submit {
+            background: #7c5cfc;
+            border: none;
+            color: #fff;
+            padding: 6px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+        }
+        .add-node-form .btn-submit:hover {
+            background: #6b4be0;
+        }
+
+        /* ===== ГРАФ ===== */
+        .graph-container {
+            flex: 1;
+            background: #0d0d0d;
+            position: relative;
+            overflow: hidden;
+            cursor: grab;
+        }
+        .graph-container:active {
+            cursor: grabbing;
+        }
+        #graph-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* ===== ТУЛТИП ===== */
+        .tooltip {
+            position: fixed;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 12px 16px;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+            min-width: 180px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8);
+        }
+        .tooltip .tt-title {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        .tooltip .tt-sub {
+            font-size: 12px;
+            color: #888;
+        }
+        .tooltip .tt-desc {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 6px;
+            border-top: 1px solid #2a2a2a;
+            padding-top: 6px;
+        }
+
+        /* ===== НИЖНЯЯ ПАНЕЛЬ (вкладки) ===== */
+        .bottom-tabs {
+            display: flex;
+            background: #141414;
+            border-top: 1px solid #222;
+            padding: 6px 20px;
+            gap: 24px;
+            flex-shrink: 0;
+            user-select: none;
+            z-index: 5;
+        }
+        .bottom-tabs .tab {
+            padding: 8px 4px;
+            font-size: 13px;
+            color: #666;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .bottom-tabs .tab:hover {
+            color: #ccc;
+        }
+        .bottom-tabs .tab.active {
+            color: #fff;
+            border-bottom-color: #7c5cfc;
+        }
+        .bottom-tabs .tab i {
+            font-size: 14px;
+        }
+
+        /* ===== ПАНЕЛИ ВКЛАДОК ===== */
+        .tab-panels {
+            position: fixed;
+            bottom: 48px;
+            left: 0;
+            right: 0;
+            max-height: 40vh;
+            background: #121212;
+            border-top: 1px solid #222;
+            display: none;
+            overflow-y: auto;
+            padding: 16px 24px;
+            z-index: 4;
+        }
+        .tab-panels.active {
+            display: block;
+        }
+        .tab-panels .panel-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .tab-panels .panel-content h3 {
+            color: #888;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+        .tab-panels .panel-content .list-item {
+            display: flex;
+            gap: 12px;
+            padding: 6px 0;
+            border-bottom: 1px solid #1a1a1a;
+            font-size: 13px;
+            align-items: center;
+        }
+        .tab-panels .panel-content .list-item .type {
+            color: #7c5cfc;
+            font-weight: 500;
+            min-width: 80px;
+        }
+        .tab-panels .panel-content .list-item .value {
+            color: #ccc;
+        }
+        .tab-panels .panel-content .list-item .date {
+            color: #555;
+            font-size: 12px;
+            margin-left: auto;
+        }
+        .tab-panels .panel-content .timeline-item {
+            display: flex;
+            gap: 16px;
+            padding: 8px 0;
+            border-bottom: 1px solid #1a1a1a;
+            align-items: flex-start;
+        }
+        .tab-panels .panel-content .timeline-item .time {
+            color: #7c5cfc;
+            font-weight: 500;
+            min-width: 140px;
+            font-size: 13px;
+        }
+        .tab-panels .panel-content .timeline-item .event {
+            color: #ccc;
+            font-size: 13px;
+            flex: 1;
+        }
+        .tab-panels .panel-content .timeline-item .source {
+            color: #555;
+            font-size: 12px;
+        }
+        .tab-panels .panel-content .delete-all-btn {
+            background: transparent;
+            border: 1px solid #ff6b6b44;
+            color: #ff6b6b;
+            padding: 4px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .tab-panels .panel-content .delete-all-btn:hover {
+            background: #ff6b6b22;
+        }
+
+        /* ===== АДАПТИВ ===== */
+        @media (max-width: 820px) {
+            .side-panel {
+                width: 320px;
+            }
+        }
+        @media (max-width: 640px) {
+            .main-container {
+                flex-direction: column;
+            }
+            .side-panel {
+                width: 100%;
+                max-height: 45vh;
+                border-right: none;
+                border-bottom: 1px solid #222;
+            }
+            .target-card .fields {
+                grid-template-columns: 1fr;
+            }
+            .tab-panels {
+                max-height: 50vh;
+                padding: 12px;
+            }
+            .tab-panels .panel-content .timeline-item .time {
+                min-width: 80px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== ВЕРХНЯЯ ПАНЕЛЬ ===== -->
+    <div class="top-bar">
+        <div class="logo">
+            <i class="fas fa-cube"></i>
+            <span>SWILL·OSINT</span>
+            <span style="font-size:11px; color:#555; font-weight:400; margin-left:6px;">полное управление</span>
+        </div>
+        <div class="actions">
+            <span class="zoom-info" id="zoomInfo">🔍 100%</span>
+            <button onclick="resetView()"><i class="fas fa-home"></i> Сброс вида</button>
+            <button onclick="exportData()"><i class="fas fa-download"></i> Экспорт</button>
+            <button onclick="importData()"><i class="fas fa-upload"></i> Импорт</button>
+            <button onclick="checkAllLeaks()" class="btn-primary"><i class="fas fa-shield-alt"></i> Проверить утечки</button>
+            <button onclick="resetGraph()" class="btn-danger"><i class="fas fa-trash"></i> Сброс всех данных</button>
+        </div>
+    </div>
+
+    <!-- ===== ОСНОВНАЯ ОБЛАСТЬ ===== -->
+    <div class="main-container">
+
+        <!-- ===== БОКОВАЯ ПАНЕЛЬ ===== -->
+        <div class="side-panel" id="sidePanel">
+
+            <!-- Карточка цели -->
+            <div class="target-card" id="targetCard">
+                <div class="avatar">
+                    <div class="initials" id="targetInitials">JD</div>
+                    <div style="flex:1;">
+                        <input class="name-input" id="targetName" value="Джон Доу" placeholder="ФИО цели" oninput="updateTarget()">
+                    </div>
+                </div>
+                <div class="fields">
+                    <div class="field">
+                        <label>Телефон</label>
+                        <input id="targetPhone" value="+79991234567" placeholder="+7..." oninput="updateTarget()">
+                    </div>
+                    <div class="field">
+                        <label>Telegram</label>
+                        <input id="targetTelegram" value="@johndoe_off" placeholder="@username" oninput="updateTarget()">
+                    </div>
+                    <div class="field">
+                        <label>Discord</label>
+                        <input id="targetDiscord" value="johndoe#1337" placeholder="username#tag" oninput="updateTarget()">
+                    </div>
+                    <div class="field">
+                        <label>Email</label>
+                        <input id="targetEmail" value="john.doe@mail.com" placeholder="email" oninput="updateTarget()">
+                    </div>
+                </div>
+                <div class="tags">
+                    <span class="tag primary"><i class="fas fa-user"></i> Цель</span>
+                    <span class="tag" id="leakStatus"><i class="fas fa-clock"></i> Проверка...</span>
+                </div>
+            </div>
+
+            <!-- Утечки -->
+            <div class="section">
+                <div class="section-title">
+                    <span><i class="fas fa-database"></i> Утечки</span>
+                    <button class="add-btn" onclick="checkAllLeaks()"><i class="fas fa-sync"></i></button>
+                </div>
+                <div id="leakResults">
+                    <div class="item" id="leakPhoneResult">
+                        <span class="item-icon"><i class="fas fa-phone"></i></span>
+                        <span class="item-label">Телефон: +79991234567</span>
+                        <span class="item-badge checking">проверка...</span>
+                    </div>
+                    <div class="item" id="leakTelegramResult">
+                        <span class="item-icon"><i class="fab fa-telegram-plane"></i></span>
+                        <span class="item-label">Telegram: @johndoe_off</span>
+                        <span class="item-badge checking">проверка...</span>
+                    </div>
+                    <div class="item" id="leakDiscordResult">
+                        <span class="item-icon"><i class="fab fa-discord"></i></span>
+                        <span class="item-label">Discord: johndoe#1337</span>
+                        <span class="item-badge checking">проверка...</span>
+                    </div>
+                    <div class="item" id="leakEmailResult">
+                        <span class="item-icon"><i class="fas fa-envelope"></i></span>
+                        <span class="item-label">Email: john.doe@mail.com</span>
+                        <span class="item-badge checking">проверка...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Связи -->
+            <div class="section">
+                <div class="section-title">
+                    <span><i class="fas fa-link"></i> Зацепки / связи</span>
+                    <button class="add-btn" onclick="addConnection()"><i class="fas fa-plus"></i></button>
+                </div>
+                <div id="connectionsList"></div>
+            </div>
+
+            <!-- Добавление узла (кружочка) -->
+            <div class="section">
+                <div class="section-title">
+                    <span><i class="fas fa-circle"></i> Добавить узел</span>
+                    <button class="add-btn" onclick="toggleNodeForm()"><i class="fas fa-plus-circle"></i></button>
+                </div>
+                <div class="add-node-form" id="nodeForm">
+                    <div class="row">
+                        <input id="newNodeLabel" placeholder="Название узла" value="Новый узел">
+                    </div>
+                    <div class="row" style="margin-top:8px;">
+                        <div class="color-picker" id="colorPicker">
+                            <div class="color-opt selected" style="background:#7c5cfc;" data-color="#7c5cfc" onclick="selectColor(this)"></div>
+                            <div class="color-opt" style="background:#4a9ef5;" data-color="#4a9ef5" onclick="selectColor(this)"></div>
+                            <div class="color-opt" style="background:#4db6ac;" data-color="#4db6ac" onclick="selectColor(this)"></div>
+                            <div class="color-opt" style="background:#f9a825;" data-color="#f9a825" onclick="selectColor(this)"></div>
+                            <div class="color-opt" style="background:#ff8a65;" data-color="#ff8a65" onclick="selectColor(this)"></div>
+                            <div class="color-opt" style="background:#e4405f;" data-color="#e4405f" onclick="selectColor(this)"></div>
+                            <div class="color-opt" style="background:#69db7c;" data-color="#69db7c" onclick="selectColor(this)"></div>
+                            <div class="color-opt" style="background:#f0f0f0;" data-color="#f0f0f0" onclick="selectColor(this)"></div>
+                        </div>
+                        <button class="btn-submit" onclick="addCustomNode()"><i class="fas fa-plus"></i> Добавить</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Заметки -->
+            <div class="section">
+                <div class="section-title">
+                    <span><i class="fas fa-sticky-note"></i> Заметки</span>
+                    <button class="add-btn" onclick="addNote()"><i class="fas fa-plus"></i></button>
+                </div>
+                <div id="notesList"></div>
+            </div>
+
+        </div>
+
+        <!-- ===== ГРАФ ===== -->
+        <div class="graph-container" id="graphContainer">
+            <canvas id="graph-canvas"></canvas>
+            <div class="tooltip" id="tooltip">
+                <div class="tt-title" id="ttTitle">Узел</div>
+                <div class="tt-sub" id="ttSub">тип: неизвестно</div>
+                <div class="tt-desc" id="ttDesc">—</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== НИЖНЯЯ ПАНЕЛЬ ===== -->
+    <div class="bottom-tabs">
+        <div class="tab active" data-tab="graph" onclick="switchTab('graph')"><i class="fas fa-project-diagram"></i> Граф</div>
+        <div class="tab" data-tab="list" onclick="switchTab('list')"><i class="fas fa-list-ul"></i> Список <span id="listCount" style="color:#555;font-size:11px;"></span></div>
+        <div class="tab" data-tab="timeline" onclick="switchTab('timeline')"><i class="fas fa-clock"></i> Таймлайн</div>
+        <div class="tab" data-tab="report" onclick="switchTab('report')"><i class="fas fa-file-alt"></i> Отчёт</div>
+        <div style="flex:1;"></div>
+        <div class="tab" style="color:#555;"><i class="fas fa-circle" style="color:#69db7c; font-size:10px;"></i> Живой</div>
+    </div>
+
+    <!-- ===== ПАНЕЛИ ВКЛАДОК ===== -->
+    <div class="tab-panels" id="tabPanels">
+        <div class="panel-content" id="panelList">
+            <h3><i class="fas fa-list-ul"></i> Все данные в виде списка</h3>
+            <div id="listContent"></div>
+        </div>
+        <div class="panel-content" id="panelTimeline" style="display:none;">
+            <h3><i class="fas fa-clock"></i> Хронология событий</h3>
+            <div id="timelineContent"></div>
+        </div>
+        <div class="panel-content" id="panelReport" style="display:none;">
+            <h3><i class="fas fa-file-alt"></i> Сводный отчёт</h3>
+            <div id="reportContent"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- ===== СКРИПТЫ ===== -->
+    <!-- ============================================================ -->
+    <script>
+        // ============================================================
+        // 1. ДАННЫЕ
+        // ============================================================
+        let graphData = {
+            target: {
+                name: 'Джон Доу',
+                phone: '+79991234567',
+                telegram: '@johndoe_off',
+                discord: 'johndoe#1337',
+                email: 'john.doe@mail.com'
+            },
+            connections: [
+                { id: 'conn_1', label: 'Доп. email', value: 'doe.work@proton.me', icon: 'fa-envelope' },
+                { id: 'conn_2', label: 'Доп. телефон', value: '+79999876543', icon: 'fa-phone' },
+                { id: 'conn_3', label: 'Адрес', value: 'Москва, ул. Тверская 12', icon: 'fa-map-pin' },
+                { id: 'conn_4', label: 'Компания', value: 'ООО "Связь-Инвест"', icon: 'fa-building' },
+                { id: 'conn_5', label: 'GitHub', value: 'jdoe-dev', icon: 'fa-github' },
+                { id: 'conn_6', label: 'Instagram', value: '@johndoe_life', icon: 'fa-instagram' },
+            ],
+            notes: [
+                { id: 'note_1', text: 'Активен в Telegram по вечерам' },
+                { id: 'note_2', text: 'Имеет два авто: BMW X5 и Audi A6' },
+                { id: 'note_3', text: 'Подписан на OSINT-каналы' },
+            ],
+            customNodes: [
+                { id: 'custom_1', label: 'Друг: Алексей', color: '#4a9ef5' },
+                { id: 'custom_2', label: 'Сайт: example.com', color: '#f9a825' },
+            ],
+            leakResults: {}
+        };
+
+        // ============================================================
+        // 2. СОСТОЯНИЕ ГРАФА
+        // ============================================================
+        let nodePositions = {};
+        let graphNodes = [];
+        let graphEdges = [];
+        let animationId = null;
+        let W, H;
+        let selectedColor = '#7c5cfc';
+
+        let offsetX = 0,
+            offsetY = 0;
+        let scale = 1.0;
+        let isDragging = false;
+        let dragStartX = 0,
+            dragStartY = 0;
+        let dragOffsetX = 0,
+            dragOffsetY = 0;
+
+        // ============================================================
+        // 3. ЗАГРУЗКА/СОХРАНЕНИЕ
+        // ============================================================
+        function loadData() {
+            const saved = localStorage.getItem('swill_osint_data');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    graphData.target = { ...graphData.target, ...parsed.target };
+                    graphData.connections = parsed.connections || graphData.connections;
+                    graphData.notes = parsed.notes || graphData.notes;
+                    graphData.customNodes = parsed.customNodes || graphData.customNodes;
+                    graphData.leakResults = parsed.leakResults || {};
+                } catch (e) {}
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('swill_osint_data', JSON.stringify(graphData));
+        }
+
+        function exportData() {
+            const blob = new Blob([JSON.stringify(graphData, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'osint_data_' + new Date().toISOString().slice(0, 10) + '.json';
+            a.click();
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    try {
+                        const data = JSON.parse(ev.target.result);
+                        graphData = data;
+                        saveData();
+                        renderAll();
+                    } catch (err) {
+                        alert('Ошибка при импорте: ' + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function resetGraph() {
+            if (confirm('Удалить ВСЕ данные (цель, связи, заметки, узлы)? Это необратимо!')) {
+                // Оставляем только пустую цель
+                graphData = {
+                    target: { name: '', phone: '', telegram: '', discord: '', email: '' },
+                    connections: [],
+                    notes: [],
+                    customNodes: [],
+                    leakResults: {}
+                };
+                saveData();
+                renderAll();
+                // Перестраиваем граф
+                buildGraph();
+                // Обновляем позиции
+                graphNodes.forEach(n => {
+                    nodePositions[n.id] = {
+                        x: 80 + Math.random() * (W - 160),
+                        y: 80 + Math.random() * (H - 160)
+                    };
+                });
+            }
+        }
+
+        // ============================================================
+        // 4. РЕНДЕРИНГ ИНТЕРФЕЙСА
+        // ============================================================
+        function renderAll() {
+            renderTargetCard();
+            renderConnections();
+            renderNotes();
+            renderLeakResults();
+            buildGraph();
+            updateTabPanels();
+            saveData();
+        }
+
+        function renderTargetCard() {
+            const t = graphData.target;
+            document.getElementById('targetName').value = t.name || '';
+            document.getElementById('targetPhone').value = t.phone || '';
+            document.getElementById('targetTelegram').value = t.telegram || '';
+            document.getElementById('targetDiscord').value = t.discord || '';
+            document.getElementById('targetEmail').value = t.email || '';
+            const initials = (t.name || '??').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+            document.getElementById('targetInitials').textContent = initials || '??';
+            updateLeakStatus();
+        }
+
+        function updateTarget() {
+            const t = graphData.target;
+            t.name = document.getElementById('targetName').value;
+            t.phone = document.getElementById('targetPhone').value;
+            t.telegram = document.getElementById('targetTelegram').value;
+            t.discord = document.getElementById('targetDiscord').value;
+            t.email = document.getElementById('targetEmail').value;
+            renderAll();
+        }
+
+        function renderConnections() {
+            const container = document.getElementById('connectionsList');
+            container.innerHTML = '';
+            graphData.connections.forEach((conn, index) => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                div.innerHTML = `
+                    <span class="item-icon"><i class="fas ${conn.icon || 'fa-link'}"></i></span>
+                    <span class="item-label">
+                        <input value="${conn.label}" placeholder="Название" onchange="updateConnection(${index}, 'label', this.value)">
+                        <span style="color:#666; font-size:12px;">: </span>
+                        <input value="${conn.value || ''}" placeholder="Значение" onchange="updateConnection(${index}, 'value', this.value)" style="display:inline; width:auto;">
+                    </span>
+                    <button class="item-delete" onclick="deleteConnection(${index})" title="Удалить связь"><i class="fas fa-times"></i></button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderNotes() {
+            const container = document.getElementById('notesList');
+            container.innerHTML = '';
+            graphData.notes.forEach((note, index) => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                div.innerHTML = `
+                    <span class="item-icon"><i class="fas fa-sticky-note"></i></span>
+                    <span class="item-label">
+                        <input value="${note.text}" placeholder="Текст заметки" onchange="updateNote(${index}, this.value)">
+                    </span>
+                    <button class="item-delete" onclick="deleteNote(${index})" title="Удалить заметку"><i class="fas fa-times"></i></button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderLeakResults() {
+            const results = graphData.leakResults || {};
+            const fields = [
+                { id: 'leakPhoneResult', key: 'phone', label: 'Телефон', value: graphData.target.phone || '+7...' },
+                { id: 'leakTelegramResult', key: 'telegram', label: 'Telegram', value: graphData.target.telegram ||
+                        '@...' },
+                { id: 'leakDiscordResult', key: 'discord', label: 'Discord', value: graphData.target.discord ||
+                        '...' },
+                { id: 'leakEmailResult', key: 'email', label: 'Email', value: graphData.target.email || '...' },
+            ];
+
+            fields.forEach(f => {
+                const el = document.getElementById(f.id);
+                if (!el) return;
+                const labelSpan = el.querySelector('.item-label');
+                if (labelSpan) labelSpan.textContent = `${f.label}: ${f.value}`;
+                const badge = el.querySelector('.item-badge');
+                if (!badge) return;
+                const result = results[f.key];
+                if (result === undefined) {
+                    badge.className = 'item-badge checking';
+                    badge.textContent = 'проверка...';
+                } else if (result.found) {
+                    badge.className = 'item-badge found';
+                    badge.textContent = `✅ найдено (${result.sources || '?'})`;
+                } else {
+                    badge.className = 'item-badge notfound';
+                    badge.textContent = '❌ не найдено';
+                }
+            });
+        }
+
+        function updateLeakStatus() {
+            const el = document.getElementById('leakStatus');
+            const results = graphData.leakResults || {};
+            const keys = ['phone', 'telegram', 'discord', 'email'];
+            let found = 0;
+            let checked = 0;
+            keys.forEach(k => {
+                if (results[k] !== undefined) {
+                    checked++;
+                    if (results[k].found) found++;
+                }
+            });
+            if (checked === 0) {
+                el.innerHTML = '<i class="fas fa-clock"></i> Ожидает проверки';
+            } else {
+                el.innerHTML = `<i class="fas fa-${found > 0 ? 'exclamation-triangle' : 'check-circle'}"></i> Найдено утечек: ${found}/${checked}`;
+            }
+        }
+
+        // ============================================================
+        // 5. РЕДАКТИРОВАНИЕ И УДАЛЕНИЕ
+        // ============================================================
+        function updateConnection(index, field, value) {
+            if (field === 'label') graphData.connections[index].label = value;
+            if (field === 'value') graphData.connections[index].value = value;
+            saveData();
+            buildGraph();
+            updateTabPanels();
+        }
+
+        function deleteConnection(index) {
+            graphData.connections.splice(index, 1);
+            renderAll();
+        }
+
+        function addConnection() {
+            graphData.connections.push({
+                id: 'conn_' + Date.now(),
+                label: 'Новая связь',
+                value: '',
+                icon: 'fa-link'
+            });
+            renderAll();
+        }
+
+        function updateNote(index, value) {
+            graphData.notes[index].text = value;
+            saveData();
+            updateTabPanels();
+        }
+
+        function deleteNote(index) {
+            graphData.notes.splice(index, 1);
+            renderAll();
+        }
+
+        function addNote() {
+            graphData.notes.push({ id: 'note_' + Date.now(), text: 'Новая заметка' });
+            renderAll();
+        }
+
+        // ============================================================
+        // 6. УДАЛЕНИЕ КАСТОМНОГО УЗЛА
+        // ============================================================
+        function deleteCustomNode(index) {
+            graphData.customNodes.splice(index, 1);
+            renderAll();
+        }
+
+        // ============================================================
+        // 7. ДОБАВЛЕНИЕ УЗЛА (КРУЖОЧКА)
+        // ============================================================
+        function toggleNodeForm() {
+            const form = document.getElementById('nodeForm');
+            form.classList.toggle('active');
+        }
+
+        function selectColor(el) {
+            document.querySelectorAll('.color-opt').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedColor = el.dataset.color;
+        }
+
+        function addCustomNode() {
+            const labelInput = document.getElementById('newNodeLabel');
+            const label = labelInput.value.trim() || 'Новый узел';
+
+            graphData.customNodes.push({
+                id: 'custom_' + Date.now(),
+                label: label,
+                color: selectedColor
+            });
+
+            labelInput.value = 'Новый узел';
+            renderAll();
+            toggleNodeForm();
+        }
+
+        // ============================================================
+        // 8. ПРОВЕРКА УТЕЧЕК
+        // ============================================================
+        async function checkLeak(type, value) {
+            if (!value || value === '' || value === '+7...' || value === '@...' || value === '...') {
+                return { found: false, sources: [] };
+            }
+
+            try {
+                let result = { found: false, sources: [] };
+
+                if (type === 'email' && value.includes('@')) {
+                    try {
+                        const resp = await fetch(
+                            `https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(value)}`, {
+                                headers: { 'hibp-api-key': '' }
+                            });
+                        if (resp.status === 200) {
+                            const data = await resp.json();
+                            result.found = true;
+                            result.sources = data.map(b => b.Name);
+                        }
+                    } catch (e) {}
+                }
+
+                try {
+                    const resp = await fetch(`https://scylla.so/api/search?q=${encodeURIComponent(value)}`, {
+                        headers: { 'User-Agent': 'Mozilla/5.0' }
+                    });
+                    if (resp.status === 200) {
+                        const data = await resp.json();
+                        if (data.results && data.results.length > 0) {
+                            result.found = true;
+                            result.sources.push('Scylla');
+                        }
+                    }
+                } catch (e) {}
+
+                try {
+                    const resp = await fetch(`https://psbdmp.cc/api/search/${encodeURIComponent(value)}`);
+                    if (resp.status === 200) {
+                        const data = await resp.json();
+                        if (data.data && data.data.length > 0) {
+                            result.found = true;
+                            result.sources.push('Psbdmp');
+                        }
+                    }
+                } catch (e) {}
+
+                return result;
+            } catch (e) {
+                return { found: false, sources: [] };
+            }
+        }
+
+        async function checkAllLeaks() {
+            const t = graphData.target;
+            const results = {};
+
+            document.querySelectorAll('.item-badge.checking').forEach(el => {
+                el.className = 'item-badge checking';
+                el.textContent = '⏳ проверка...';
+            });
+
+            if (t.phone) {
+                const r = await checkLeak('phone', t.phone);
+                results.phone = r;
+            }
+            if (t.telegram) {
+                const r = await checkLeak('telegram', t.telegram);
+                results.telegram = r;
+            }
+            if (t.discord) {
+                const r = await checkLeak('discord', t.discord);
+                results.discord = r;
+            }
+            if (t.email) {
+                const r = await checkLeak('email', t.email);
+                results.email = r;
+            }
+
+            graphData.leakResults = results;
+            saveData();
+            renderLeakResults();
+            updateLeakStatus();
+            updateTabPanels();
+        }
+
+        // ============================================================
+        // 9. ПОСТРОЕНИЕ ГРАФА (с кастомными узлами и их удалением)
+        // ============================================================
+        function buildGraph() {
+            const t = graphData.target;
+            const nodes = [
+                { id: 'target', label: t.name || 'Цель', type: 'target', group: 'target', color: '#7c5cfc',
+                size: 22 },
+            ];
+
+            const edges = [];
+
+            graphData.connections.forEach((conn, i) => {
+                const id = 'conn_' + i;
+                nodes.push({
+                    id: id,
+                    label: conn.label || 'Связь',
+                    value: conn.value || '',
+                    type: 'connection',
+                    group: 'connection',
+                    color: getColorForType(conn.icon),
+                    size: 14,
+                    fullLabel: conn.label + (conn.value ? ': ' + conn.value : '')
+                });
+                edges.push({ source: 'target', target: id });
+            });
+
+            graphData.notes.forEach((note, i) => {
+                const id = 'note_' + i;
+                nodes.push({
+                    id: id,
+                    label: '📝 ' + (note.text.length > 18 ? note.text.slice(0, 18) + '…' : note.text),
+                    type: 'note',
+                    group: 'note',
+                    color: '#f9a825',
+                    size: 12,
+                    fullLabel: 'Заметка: ' + note.text
+                });
+                edges.push({ source: 'target', target: id });
+            });
+
+            graphData.customNodes.forEach((cn, i) => {
+                const id = 'custom_' + i;
+                nodes.push({
+                    id: id,
+                    label: cn.label,
+                    type: 'custom',
+                    group: 'custom',
+                    color: cn.color || '#7c5cfc',
+                    size: 14,
+                    fullLabel: 'Узел: ' + cn.label
+                });
+                edges.push({ source: 'target', target: id });
+            });
+
+            graphNodes = nodes;
+            graphEdges = edges;
+
+            const oldPositions = { ...nodePositions };
+            nodePositions = {};
+            graphNodes.forEach(n => {
+                if (oldPositions[n.id]) {
+                    nodePositions[n.id] = oldPositions[n.id];
+                } else {
+                    nodePositions[n.id] = {
+                        x: 80 + Math.random() * (W - 160),
+                        y: 80 + Math.random() * (H - 160)
+                    };
+                }
+            });
+        }
+
+        function getColorForType(icon) {
+            const colors = {
+                'fa-envelope': '#f9a825',
+                'fa-phone': '#4db6ac',
+                'fa-map-pin': '#4db6ac',
+                'fa-building': '#ff8a65',
+                'fa-github': '#f0f0f0',
+                'fa-instagram': '#e4405f',
+                'fa-telegram': '#4a9ef5',
+                'fa-discord': '#5865f2',
+                'fa-vk': '#4a76a8',
+                'fa-link': '#7c5cfc',
+                'fa-user': '#7c5cfc',
+                'fa-sticky-note': '#f9a825',
+            };
+            return colors[icon] || '#7c5cfc';
+        }
+
+        // ============================================================
+        // 10. РЕНДЕРИНГ ГРАФА
+        // ============================================================
+        const canvas = document.getElementById('graph-canvas');
+        const ctx = canvas.getContext('2d');
+        const tooltip = document.getElementById('tooltip');
+        const ttTitle = document.getElementById('ttTitle');
+        const ttSub = document.getElementById('ttSub');
+        const ttDesc = document.getElementById('ttDesc');
+
+        function resize() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            W = rect.width;
+            H = rect.height;
+            canvas.width = W * window.devicePixelRatio;
+            canvas.height = H * window.devicePixelRatio;
+            canvas.style.width = W + 'px';
+            canvas.style.height = H + 'px';
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+
+        function simulate() {
+            const repulsion = 450;
+            const attraction = 0.05;
+            const damping = 0.9;
+            const maxStep = 2.5;
+
+            let forces = {};
+            graphNodes.forEach(n => forces[n.id] = { x: 0, y: 0 });
+
+            for (let i = 0; i < graphNodes.length; i++) {
+                for (let j = i + 1; j < graphNodes.length; j++) {
+                    const a = graphNodes[i];
+                    const b = graphNodes[j];
+                    const dx = nodePositions[a.id].x - nodePositions[b.id].x;
+                    const dy = nodePositions[a.id].y - nodePositions[b.id].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy) + 1;
+                    const force = repulsion / (dist * dist + 10);
+                    const fx = force * dx / dist;
+                    const fy = force * dy / dist;
+                    forces[a.id].x += fx;
+                    forces[a.id].y += fy;
+                    forces[b.id].x -= fx;
+                    forces[b.id].y -= fy;
+                }
+            }
+
+            graphEdges.forEach(edge => {
+                const a = nodePositions[edge.source];
+                const b = nodePositions[edge.target];
+                if (!a || !b) return;
+                const dx = a.x - b.x;
+                const dy = a.y - b.y;
+                const dist = Math.sqrt(dx * dx + dy * dy) + 1;
+                const force = attraction * dist;
+                const fx = force * dx / dist;
+                const fy = force * dy / dist;
+                forces[edge.source].x -= fx;
+                forces[edge.source].y -= fy;
+                forces[edge.target].x += fx;
+                forces[edge.target].y += fy;
+            });
+
+            graphNodes.forEach(n => {
+                const p = nodePositions[n.id];
+                forces[n.id].x = Math.min(maxStep, Math.max(-maxStep, forces[n.id].x * damping));
+                forces[n.id].y = Math.min(maxStep, Math.max(-maxStep, forces[n.id].y * damping));
+                p.x += forces[n.id].x;
+                p.y += forces[n.id].y;
+                p.x = Math.max(30, Math.min(W - 30, p.x));
+                p.y = Math.max(30, Math.min(H - 30, p.y));
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+
+            ctx.fillStyle = '#0d0d0d';
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = '#1a1a1a';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < W; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, H);
+                ctx.stroke();
+            }
+            for (let y = 0; y < H; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(W, y);
+                ctx.stroke();
+            }
+
+            ctx.save();
+            ctx.translate(offsetX, offsetY);
+            ctx.scale(scale, scale);
+
+            graphEdges.forEach(edge => {
+                const a = nodePositions[edge.source];
+                const b = nodePositions[edge.target];
+                if (!a || !b) return;
+                ctx.beginPath();
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+                ctx.strokeStyle = '#2a2a2a';
+                ctx.lineWidth = 1.5 / scale;
+                ctx.stroke();
+            });
+
+            graphNodes.forEach(n => {
+                const p = nodePositions[n.id];
+                if (!p) return;
+                const radius = (n.size || 14) / scale;
+                const isTarget = n.id === 'target';
+
+                ctx.shadowColor = n.color || '#555';
+                ctx.shadowBlur = isTarget ? 25 / scale : 12 / scale;
+
+                const grad = ctx.createRadialGradient(
+                    p.x - 4 / scale, p.y - 4 / scale, 2 / scale,
+                    p.x, p.y, radius + 6 / scale
+                );
+                grad.addColorStop(0, n.color || '#7c5cfc');
+                grad.addColorStop(1, '#1a1a1a');
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, radius + (isTarget ? 4 / scale : 0), 0, Math.PI * 2);
+                ctx.fillStyle = isTarget ? '#7c5cfc' : (n.color || '#444');
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = isTarget ? '#b47aff' : '#333';
+                ctx.lineWidth = isTarget ? 2 / scale : 1 / scale;
+                ctx.stroke();
+
+                ctx.fillStyle = '#e0e0e0';
+                ctx.font = `${isTarget ? 13 / scale : 10 / scale}px 'Inter', sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                let label = n.label || n.id;
+                if (label.length > 16 / scale) label = label.slice(0, 14 / scale) + '…';
+                ctx.fillText(label, p.x, p.y + radius + 14 / scale);
+
+                ctx.font = `${isTarget ? 16 / scale : 12 / scale}px 'Font Awesome 6 Free'`;
+                ctx.fillStyle = '#fff';
+                ctx.fillText(isTarget ? '\uf007' : '\uf111', p.x, p.y);
+            });
+
+            ctx.restore();
+
+            ctx.fillStyle = '#222';
+            ctx.font = '11px monospace';
+            ctx.fillText('SWILL·GRAPH | узлов: ' + graphNodes.length + ' | масштаб: ' + Math.round(scale * 100) + '%', 16,
+                H - 16);
+        }
+
+        function animate() {
+            simulate();
+            draw();
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // ============================================================
+        // 11. УПРАВЛЕНИЕ КАРТОЙ
+        // ============================================================
+        const graphContainer = document.getElementById('graphContainer');
+
+        graphContainer.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            const newScale = Math.min(3.0, Math.max(0.3, scale + delta));
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            const worldX = (mx - offsetX) / scale;
+            const worldY = (my - offsetY) / scale;
+            offsetX = mx - worldX * newScale;
+            offsetY = my - worldY * newScale;
+            scale = newScale;
+            document.getElementById('zoomInfo').textContent = '🔍 ' + Math.round(scale * 100) + '%';
+        }, { passive: false });
+
+        let isPanning = false;
+        let panStartX = 0,
+            panStartY = 0;
+        let panStartOffsetX = 0,
+            panStartOffsetY = 0;
+
+        graphContainer.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            const node = getNodeAt(mx, my);
+            if (node) return;
+
+            isPanning = true;
+            panStartX = e.clientX;
+            panStartY = e.clientY;
+            panStartOffsetX = offsetX;
+            panStartOffsetY = offsetY;
+            graphContainer.style.cursor = 'grabbing';
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isPanning) return;
+            const dx = e.clientX - panStartX;
+            const dy = e.clientY - panStartY;
+            offsetX = panStartOffsetX + dx;
+            offsetY = panStartOffsetY + dy;
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (isPanning) {
+                isPanning = false;
+                graphContainer.style.cursor = 'grab';
+            }
+        });
+
+        function resetView() {
+            offsetX = 0;
+            offsetY = 0;
+            scale = 1.0;
+            document.getElementById('zoomInfo').textContent = '🔍 100%';
+        }
+
+        // ============================================================
+        // 12. ВЗАИМОДЕЙСТВИЕ С УЗЛАМИ
+        // ============================================================
+        function getNodeAt(mx, my) {
+            const worldX = (mx - offsetX) / scale;
+            const worldY = (my - offsetY) / scale;
+
+            for (const n of graphNodes) {
+                const p = nodePositions[n.id];
+                if (!p) continue;
+                const dx = worldX - p.x;
+                const dy = worldY - p.y;
+                const radius = (n.size || 14) / scale + 4 / scale;
+                if (dx * dx + dy * dy < radius * radius) {
+                    return n;
+                }
+            }
+            return null;
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+
+            const node = getNodeAt(mx, my);
+            if (node) {
+                tooltip.style.display = 'block';
+                tooltip.style.left = (e.clientX + 16) + 'px';
+                tooltip.style.top = (e.clientY - 10) + 'px';
+                ttTitle.textContent = node.fullLabel || node.label;
+                ttSub.textContent = `тип: ${node.type || 'unknown'}`;
+                ttDesc.textContent = node.id === 'target' ? 'Основная цель расследования' :
+                    node.type === 'note' ? 'Заметка' :
+                    node.type === 'connection' ? 'Связь / зацепка' :
+                    node.type === 'custom' ? 'Пользовательский узел' :
+                    'Узел графа';
+                canvas.style.cursor = 'pointer';
+            } else {
+                tooltip.style.display = 'none';
+                canvas.style.cursor = 'grab';
+            }
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            tooltip.style.display = 'none';
+        });
+
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            const node = getNodeAt(mx, my);
+            if (!node) return;
+
+            if (node.id === 'target') {
+                document.getElementById('targetCard').style.borderColor = '#7c5cfc';
+                document.getElementById('targetCard').style.background = '#1e1e2a';
+                setTimeout(() => {
+                    document.getElementById('targetCard').style.borderColor = '#2a2a2a';
+                    document.getElementById('targetCard').style.background = '#1a1a1a';
+                }, 1500);
+                document.getElementById('targetCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else if (node.id.startsWith('conn_')) {
+                const idx = parseInt(node.id.split('_')[1]);
+                const items = document.querySelectorAll('#connectionsList .item');
+                if (items[idx]) {
+                    items[idx].style.borderColor = '#7c5cfc';
+                    items[idx].style.background = '#1e1e2a';
+                    setTimeout(() => {
+                        items[idx].style.borderColor = 'transparent';
+                        items[idx].style.background = '';
+                    }, 1500);
+                    items[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            } else if (node.id.startsWith('note_')) {
+                const idx = parseInt(node.id.split('_')[1]);
+                const items = document.querySelectorAll('#notesList .item');
+                if (items[idx]) {
+                    items[idx].style.borderColor = '#7c5cfc';
+                    items[idx].style.background = '#1e1e2a';
+                    setTimeout(() => {
+                        items[idx].style.borderColor = 'transparent';
+                        items[idx].style.background = '';
+                    }, 1500);
+                    items[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            } else if (node.id.startsWith('custom_')) {
+                const origColor = node.color;
+                node.color = '#ffffff';
+                setTimeout(() => { node.color = origColor; }, 2000);
+            }
+        });
+
+        // ============================================================
+        // 13. ВКЛАДКИ
+        // ============================================================
+        function switchTab(tab) {
+            document.querySelectorAll('.bottom-tabs .tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.bottom-tabs .tab[data-tab="${tab}"]`)?.classList.add('active');
+
+            const panels = document.querySelectorAll('.tab-panels .panel-content');
+            panels.forEach(p => p.style.display = 'none');
+
+            if (tab === 'graph') {
+                document.getElementById('tabPanels').classList.remove('active');
+                return;
+            }
+
+            document.getElementById('tabPanels').classList.add('active');
+
+            if (tab === 'list') {
+                document.getElementById('panelList').style.display = 'block';
+                renderListTab();
+            } else if (tab === 'timeline') {
+                document.getElementById('panelTimeline').style.display = 'block';
+                renderTimelineTab();
+            } else if (tab === 'report') {
+                document.getElementById('panelReport').style.display = 'block';
+                renderReportTab();
+            }
+        }
+
+        function updateTabPanels() {
+            if (document.getElementById('panelList').style.display !== 'none') renderListTab();
+            if (document.getElementById('panelTimeline').style.display !== 'none') renderTimelineTab();
+            if (document.getElementById('panelReport').style.display !== 'none') renderReportTab();
+        }
+
+        function renderListTab() {
+            const container = document.getElementById('listContent');
+            let html = '';
+            const t = graphData.target;
+
+            html += `<div class="list-item"><span class="type">🎯 Цель</span><span class="value">${t.name || 'Не указано'}</span></div>`;
+            if (t.phone) html +=
+                `<div class="list-item"><span class="type">📱 Телефон</span><span class="value">${t.phone}</span></div>`;
+            if (t.telegram) html +=
+                `<div class="list-item"><span class="type">✈️ Telegram</span><span class="value">${t.telegram}</span></div>`;
+            if (t.discord) html +=
+                `<div class="list-item"><span class="type">🎮 Discord</span><span class="value">${t.discord}</span></div>`;
+            if (t.email) html +=
+                `<div class="list-item"><span class="type">📧 Email</span><span class="value">${t.email}</span></div>`;
+
+            html += `<div style="margin-top:12px; border-top:1px solid #1a1a1a; padding-top:12px;">`;
+            graphData.connections.forEach(c => {
+                html +=
+                    `<div class="list-item"><span class="type">🔗 ${c.label}</span><span class="value">${c.value || '—'}</span></div>`;
+            });
+            html += `</div>`;
+
+            html += `<div style="margin-top:12px; border-top:1px solid #1a1a1a; padding-top:12px;">`;
+            graphData.notes.forEach(n => {
+                html += `<div class="list-item"><span class="type">📝 Заметка</span><span class="value">${n.text}</span></div>`;
+            });
+            html += `</div>`;
+
+            html += `<div style="margin-top:12px; border-top:1px solid #1a1a1a; padding-top:12px;">`;
+            graphData.customNodes.forEach((cn, idx) => {
+                html += `
+                    <div class="list-item">
+                        <span class="type">🔵 Узел</span>
+                        <span class="value">${cn.label}</span>
+                        <button class="item-delete" onclick="deleteCustomNode(${idx})" style="margin-left:auto; background:transparent; border:none; color:#555; cursor:pointer; font-size:12px;">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+
+            container.innerHTML = html;
+            document.getElementById('listCount').textContent = `(${graphNodes.length} узлов)`;
+        }
+
+        function renderTimelineTab() {
+            const container = document.getElementById('timelineContent');
+            const events = [];
+            const t = graphData.target;
+            const now = new Date();
+
+            events.push({
+                time: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 2),
+                event: `Добавлена цель: ${t.name || 'Неизвестный'}`,
+                source: 'Система'
+            });
+
+            const leaks = graphData.leakResults || {};
+            Object.keys(leaks).forEach(key => {
+                if (leaks[key] && leaks[key].found) {
+                    events.push({
+                        time: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 1),
+                        event: `🔴 Найдена утечка по ${key}: ${leaks[key].sources?.join(', ') || 'неизвестный источник'}`,
+                        source: 'API проверки'
+                    });
+                }
+            });
+
+            graphData.connections.forEach(c => {
+                if (c.value) {
+                    events.push({
+                        time: new Date(now.getTime() - 1000 * 60 * 60 * 12),
+                        event: `Добавлена связь: ${c.label} → ${c.value}`,
+                        source: 'Пользователь'
+                    });
+                }
+            });
+
+            graphData.notes.forEach(n => {
+                events.push({
+                    time: new Date(now.getTime() - 1000 * 60 * 60 * 6),
+                    event: `📝 Добавлена заметка: ${n.text}`,
+                    source: 'Пользователь'
+                });
+            });
+
+            graphData.customNodes.forEach(cn => {
+                events.push({
+                    time: new Date(now.getTime() - 1000 * 60 * 60 * 3),
+                    event: `🟣 Добавлен узел: ${cn.label}`,
+                    source: 'Пользователь'
+                });
+            });
+
+            events.sort((a, b) => b.time.getTime() - a.time.getTime());
+
+            if (events.length === 0) {
+                container.innerHTML = '<div style="color:#555; padding:20px;">Нет событий</div>';
+                return;
+            }
+
+            let html = '';
+            events.forEach(e => {
+                const dateStr = e.time.toLocaleString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                html += `
+                    <div class="timeline-item">
+                        <span class="time">${dateStr}</span>
+                        <span class="event">${e.event}</span>
+                        <span class="source">${e.source}</span>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderReportTab() {
+            const container = document.getElementById('reportContent');
+            const t = graphData.target;
+            const leaks = graphData.leakResults || {};
+            let foundLeaks = 0;
+            Object.values(leaks).forEach(r => { if (r && r.found) foundLeaks++; });
+
+            let html = `
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:16px; margin-bottom:20px;">
+                    <div style="background:#1a1a1a; padding:16px; border-radius:12px; border:1px solid #2a2a2a;">
+                        <div style="color:#888; font-size:12px;">Всего узлов</div>
+                        <div style="font-size:28px; font-weight:600; color:#7c5cfc;">${graphNodes.length}</div>
+                    </div>
+                    <div style="background:#1a1a1a; padding:16px; border-radius:12px; border:1px solid #2a2a2a;">
+                        <div style="color:#888; font-size:12px;">Связей</div>
+                        <div style="font-size:28px; font-weight:600; color:#4db6ac;">${graphData.connections.length}</div>
+                    </div>
+                    <div style="background:#1a1a1a; padding:16px; border-radius:12px; border:1px solid #2a2a2a;">
+                        <div style="color:#888; font-size:12px;">Утечек найдено</div>
+                        <div style="font-size:28px; font-weight:600; color:${foundLeaks > 0 ? '#ff6b6b' : '#69db7c'};">${foundLeaks}</div>
+                    </div>
+                </div>
+                <div style="background:#1a1a1a; padding:16px; border-radius:12px; border:1px solid #2a2a2a;">
+                    <div style="color:#888; font-size:12px; margin-bottom:8px;">📋 Сводка по цели</div>
+                    <div><b>Имя:</b> ${t.name || 'Не указано'}</div>
+                    <div><b>Телефон:</b> ${t.phone || '—'}</div>
+                    <div><b>Telegram:</b> ${t.telegram || '—'}</div>
+                    <div><b>Discord:</b> ${t.discord || '—'}</div>
+                    <div><b>Email:</b> ${t.email || '—'}</div>
+                </div>
+                <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                    <button onclick="addConnection()" style="background:#7c5cfc; border:none; color:#fff; padding:6px 16px; border-radius:8px; cursor:pointer;">
+                        <i class="fas fa-plus"></i> Добавить связь
+                    </button>
+                    <button onclick="addNote()" style="background:#f9a825; border:none; color:#000; padding:6px 16px; border-radius:8px; cursor:pointer;">
+                        <i class="fas fa-plus"></i> Добавить заметку
+                    </button>
+                    <button onclick="toggleNodeForm()" style="background:#4db6ac; border:none; color:#fff; padding:6px 16px; border-radius:8px; cursor:pointer;">
+                        <i class="fas fa-plus"></i> Добавить узел
+                    </button>
+                    <button onclick="resetGraph()" style="background:#ff6b6b; border:none; color:#fff; padding:6px 16px; border-radius:8px; cursor:pointer;">
+                        <i class="fas fa-trash"></i> Удалить всё
+                    </button>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        // ============================================================
+        // 14. ЗАПУСК
+        // ============================================================
+        loadData();
+        resize();
+        setTimeout(() => {
+            resize();
+            buildGraph();
+            renderAll();
+            for (let i = 0; i < 60; i++) simulate();
+            animate();
+            setTimeout(checkAllLeaks, 1500);
+        }, 100);
+
+        window.addEventListener('resize', () => {
+            resize();
+            const margin = 80;
+            graphNodes.forEach(n => {
+                if (nodePositions[n.id]) {
+                    nodePositions[n.id].x = Math.min(W - margin, Math.max(margin, nodePositions[n.id].x));
+                    nodePositions[n.id].y = Math.min(H - margin, Math.max(margin, nodePositions[n.id].y));
+                }
+            });
+        });
+
+        console.log('SWILL OSINT Graph загружен. Узлов:', graphNodes.length);
+    </script>
+</body>
+</html>
